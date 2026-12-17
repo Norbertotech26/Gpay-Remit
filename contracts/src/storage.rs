@@ -1,4 +1,4 @@
-use soroban_sdk::{contracttype, symbol_short, Env, Symbol};
+use soroban_sdk::{contracttype, symbol_short, Env, IntoVal, Symbol, Val};
 
 const DEFAULT_STORAGE_THRESHOLD: u32 = 100_000;
 
@@ -65,4 +65,22 @@ pub fn storage_event_payload(env: &Env) -> (u32, u32) {
 
 pub fn storage_alert_name() -> Symbol {
     symbol_short!("storage")
+}
+
+/// Ledgers before expiry at which a persistent entry is extended (about 7 days at 5s per ledger).
+pub const PERSISTENT_TTL_THRESHOLD: u32 = 120_960;
+/// Ledgers an entry is extended to on each write (about 30 days).
+pub const PERSISTENT_TTL_EXTEND_TO: u32 = 518_400;
+
+/// Write a persistent entry and extend its TTL, so data written through this
+/// path does not expire after the default ~7 days.
+pub fn set_persistent<K, V>(env: &Env, key: &K, value: &V)
+where
+    K: IntoVal<Env, Val>,
+    V: IntoVal<Env, Val>,
+{
+    env.storage().persistent().set(key, value);
+    env.storage()
+        .persistent()
+        .extend_ttl(key, PERSISTENT_TTL_THRESHOLD, PERSISTENT_TTL_EXTEND_TO);
 }
