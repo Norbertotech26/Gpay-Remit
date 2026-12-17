@@ -104,7 +104,7 @@ impl MockKycOracleContract {
         if admin != stored_admin {
             panic!("unauthorized");
         }
-        crate::storage::set_persistent(&env, &account, &status);
+        crate::storage::set_persistent_indexed(&env, soroban_sdk::symbol_short!("kyc"), &account, &status);
     }
 
     pub fn is_kyc(env: Env, account: Address) -> u32 {
@@ -251,7 +251,7 @@ pub fn revoke_proof(
     if *admin != config.admin {
         return Err(KycError::Unauthorized);
     }
-    crate::storage::set_persistent(&env, &KycDataKey::RevokedProof(proof_signature.clone()), &true);
+    crate::storage::set_persistent_indexed(&env, soroban_sdk::symbol_short!("kyc"), &KycDataKey::RevokedProof(proof_signature.clone()), &true);
     Ok(())
 }
 
@@ -332,8 +332,8 @@ mod test {
         };
 
         env.as_contract(&contract_id, || {
-            crate::storage::set_persistent(&env, &KycDataKey::Whitelist(sender.clone()), &sender_record);
-            crate::storage::set_persistent(&env, &KycDataKey::Whitelist(recipient.clone()), &recipient_record);
+            crate::storage::set_persistent_indexed(&env, soroban_sdk::symbol_short!("kyc"), &KycDataKey::Whitelist(sender.clone()), &sender_record);
+            crate::storage::set_persistent_indexed(&env, soroban_sdk::symbol_short!("kyc"), &KycDataKey::Whitelist(recipient.clone()), &recipient_record);
 
             let result = check_kyc(&env, &config, &sender, &recipient).unwrap();
             assert!(result.sender_verified);
@@ -372,7 +372,7 @@ mod test {
         };
 
         env.as_contract(&contract_id, || {
-            crate::storage::set_persistent(&env, &KycDataKey::Whitelist(recipient.clone()), &recipient_record);
+            crate::storage::set_persistent_indexed(&env, soroban_sdk::symbol_short!("kyc"), &KycDataKey::Whitelist(recipient.clone()), &recipient_record);
 
             let result = check_kyc(&env, &config, &sender, &recipient).unwrap();
             assert!(!result.sender_verified);
@@ -419,8 +419,8 @@ mod test {
         };
 
         env.as_contract(&contract_id, || {
-            crate::storage::set_persistent(&env, &KycDataKey::Whitelist(sender.clone()), &sender_record);
-            crate::storage::set_persistent(&env, &KycDataKey::Whitelist(recipient.clone()), &recipient_record);
+            crate::storage::set_persistent_indexed(&env, soroban_sdk::symbol_short!("kyc"), &KycDataKey::Whitelist(sender.clone()), &sender_record);
+            crate::storage::set_persistent_indexed(&env, soroban_sdk::symbol_short!("kyc"), &KycDataKey::Whitelist(recipient.clone()), &recipient_record);
 
             let result = check_kyc(&env, &config, &sender, &recipient).unwrap();
             assert!(!result.sender_verified);
@@ -540,7 +540,7 @@ mod test {
         let sig = BytesN::from_array(&env, &[0u8; 64]);
 
         env.as_contract(&contract_id, || {
-            crate::storage::set_persistent(&env, &KycDataKey::TrustedIssuer(issuer.clone()), &true);
+            crate::storage::set_persistent_indexed(&env, soroban_sdk::symbol_short!("kyc"), &KycDataKey::TrustedIssuer(issuer.clone()), &true);
 
             let result = verify_proof(&env, &account, &sig, &issuer, 86400);
             assert_eq!(result, Err(KycError::InvalidProof));
@@ -558,7 +558,7 @@ mod test {
         let sig = BytesN::from_array(&env, &[1u8; 64]);
 
         env.as_contract(&contract_id, || {
-            crate::storage::set_persistent(&env, &KycDataKey::TrustedIssuer(issuer.clone()), &true);
+            crate::storage::set_persistent_indexed(&env, soroban_sdk::symbol_short!("kyc"), &KycDataKey::TrustedIssuer(issuer.clone()), &true);
 
             let result = verify_proof(&env, &account, &sig, &issuer, 86400);
             assert_eq!(result, Ok(true));
@@ -604,8 +604,8 @@ mod test {
         };
 
         env.as_contract(&contract_id, || {
-            crate::storage::set_persistent(&env, &KycDataKey::Whitelist(sender.clone()), &sender_record);
-            crate::storage::set_persistent(&env, &KycDataKey::Whitelist(recipient.clone()), &recipient_record);
+            crate::storage::set_persistent_indexed(&env, soroban_sdk::symbol_short!("kyc"), &KycDataKey::Whitelist(sender.clone()), &sender_record);
+            crate::storage::set_persistent_indexed(&env, soroban_sdk::symbol_short!("kyc"), &KycDataKey::Whitelist(recipient.clone()), &recipient_record);
 
             let result = check_kyc(&env, &config, &sender, &recipient).unwrap();
             assert!(!result.sender_verified);

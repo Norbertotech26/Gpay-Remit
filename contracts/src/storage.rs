@@ -1,4 +1,4 @@
-use soroban_sdk::{contracttype, symbol_short, Env, IntoVal, Symbol, Val};
+use soroban_sdk::{contracttype, symbol_short, Env, IntoVal, Symbol, Val, Vec};
 
 const DEFAULT_STORAGE_THRESHOLD: u32 = 100_000;
 
@@ -83,4 +83,72 @@ where
     env.storage()
         .persistent()
         .extend_ttl(key, PERSISTENT_TTL_THRESHOLD, PERSISTENT_TTL_EXTEND_TO);
+}
+
+/// Subsystem index names. Each persistent write made through
+/// `set_persistent_indexed` records its key under one of these, so `bump_all`
+/// can extend every indexed entry without listing storage.
+pub fn subsystems() -> [Symbol; 5] {
+    [
+        symbol_short!("hub"),
+        symbol_short!("kyc"),
+        symbol_short!("aml"),
+        symbol_short!("escrow"),
+        symbol_short!("pause"),
+    ]
+}
+
+/// Like `set_persistent`, but also records the key in the subsystem's index so
+/// `bump_all` can extend it later. Keys written before indexing was added are
+/// not in the index and are not covered by `bump_all`.
+pub fn set_persistent_indexed<K, V>(env: &Env, subsystem: Symbol, key: &K, value: &V)
+where
+    K: IntoVal<Env, Val> + Clone,
+    V: IntoVal<Env, Val>,
+{
+    set_persistent(env, key, value);
+
+    let key_val: Val = key.clone().into_val(env);
+    let mut index: Vec<Val> = env
+        .storage()
+        .persistent()
+        .get(&subsystem)
+        .unwrap_or_else(|| Vec::new(env));
+    if !index.contains(&key_val) {
+        index.push_back(key_val);
+        env.storage().persistent().set(&subsystem, &index);
+    }
+    env.storage().persistent().extend_ttl(
+        &subsystem,
+        PERSISTENT_TTL_THRESHOLD,
+        PERSISTENT_TTL_EXTEND_TO,
+    );
+}
+
+/// Extend the TTL of every indexed entry in every subsystem, and of the indexes
+/// themselves. Entries that no longer exist are skipped.
+pub fn bump_all(env: &Env) {
+    for subsystem in subsystems().iter() {
+        let Some(index) = env
+            .storage()
+            .persistent()
+            .get::<Symbol, Vec<Val>>(subsystem)
+        else {
+            continue;
+        };
+        for key in index.iter() {
+            if env.storage().persistent().has(&key) {
+                env.storage().persistent().extend_ttl(
+                    &key,
+                    PERSISTENT_TTL_THRESHOLD,
+                    PERSISTENT_TTL_EXTEND_TO,
+                );
+            }
+        }
+        env.storage().persistent().extend_ttl(
+            subsystem,
+            PERSISTENT_TTL_THRESHOLD,
+            PERSISTENT_TTL_EXTEND_TO,
+        );
+    }
 }

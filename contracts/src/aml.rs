@@ -74,7 +74,7 @@ impl MockAmlOracleContract {
         if admin != stored_admin {
             panic!("unauthorized");
         }
-        crate::storage::set_persistent(&env, &account, &score);
+        crate::storage::set_persistent_indexed(&env, soroban_sdk::symbol_short!("aml"), &account, &score);
     }
 
     pub fn screen(env: Env, sender: Address, recipient: Address, _amount: i128) -> u32 {
